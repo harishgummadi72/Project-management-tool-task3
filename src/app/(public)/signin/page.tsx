@@ -54,7 +54,7 @@ export default function SignInPage() {
   const [loading, setLoading] = useState(false);
   const [activeDemo, setActiveDemo] = useState<string | null>(null);
   const [googleEnabled, setGoogleEnabled] = useState(false);
-  const showDemoAccess = process.env.NODE_ENV === "development";
+  const showDemoAccess = process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_ENABLE_DEMO_ACCESS === "true";
 
   useEffect(() => {
     fetch("/api/auth/providers")

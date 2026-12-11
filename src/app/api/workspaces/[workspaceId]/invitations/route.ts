@@ -12,6 +12,7 @@ import { prisma } from "@/lib/prisma";
 import { emitWorkspaceEvent } from "@/lib/realtime";
 import { generateSecureToken, hashToken } from "@/lib/security";
 import { inviteMemberSchema } from "@/lib/validations";
+import { isDemoAccountEmail } from "@/lib/demo-access";
 
 type Params = { params: Promise<{ workspaceId: string }> };
 
@@ -26,6 +27,10 @@ export async function POST(request: Request, context: Params) {
 
     if (parsed.role === Role.OWNER && access.role !== Role.OWNER) {
       throw new ApiError(403, "Only workspace owners can invite another owner");
+    }
+
+    if (isDemoAccountEmail(parsed.email)) {
+      throw new ApiError(403, "Demo accounts can only use the sample workspace");
     }
 
     const existingUser = await prisma.user.findUnique({
