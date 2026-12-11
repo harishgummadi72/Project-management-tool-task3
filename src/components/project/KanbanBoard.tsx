@@ -27,9 +27,13 @@ import { CSS } from "@dnd-kit/utilities";
 import { Edit2, GripVertical, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/stores/app-store";
-import { GlassButton } from "@/components/glass/GlassButton";
-import { GlassInput } from "@/components/glass/GlassInput";
-import { GlassTaskCard, type TaskCardItem } from "@/components/glass/GlassTaskCard";
+import { cn } from "@/lib/utils";
+import {
+  LiquidGlassButton,
+  LiquidGlassInput,
+  LiquidGlassTaskCard,
+  type TaskCardItem,
+} from "@/components/liquid";
 
 export interface BoardColumnData {
   id: string;
@@ -72,12 +76,12 @@ function SortableTaskItem({
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.35 : 1,
+    opacity: isDragging ? 0.25 : 1,
   };
 
   return (
     <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <GlassTaskCard task={task} onClick={() => onOpen(task.id)} />
+      <LiquidGlassTaskCard task={task} onClick={() => onOpen(task.id)} />
     </div>
   );
 }
@@ -112,7 +116,7 @@ function KanbanColumn({
     disabled: !canEdit,
   });
 
-  const { setNodeRef: setDropRef } = useDroppable({
+  const { setNodeRef: setDropRef, isOver } = useDroppable({
     id: `drop:${column.id}`,
     data: { type: "column-drop", columnId: column.id },
   });
@@ -150,10 +154,19 @@ function KanbanColumn({
       ref={setColRef}
       style={style}
       data-column-id={column.id}
-      className="w-[82vw] sm:w-80 shrink-0 flex flex-col rounded-3xl glass-panel p-3.5 max-h-[calc(100vh-16rem)]"
+      className={cn(
+        "w-[84vw] sm:w-[320px] shrink-0 flex flex-col rounded-[26px] liquid-chrome liquid-rim p-3.5 max-h-[calc(100vh-16rem)] relative overflow-hidden transition-all duration-200",
+        isOver && "ring-2 ring-violet-400/70 bg-violet-500/[0.08]"
+      )}
     >
+      {/* Column chromatic top hairline */}
+      <div
+        className="absolute top-0 left-0 right-0 h-[2px] opacity-80"
+        style={{ backgroundColor: column.color }}
+      />
+
       {/* Column Header */}
-      <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-900/8 dark:border-white/8">
+      <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-900/6 dark:border-white/[0.08]">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {canEdit && (
             <button
@@ -161,13 +174,13 @@ function KanbanColumn({
               {...attributes}
               {...listeners}
               aria-label="Drag column"
-              className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-grab active:cursor-grabbing"
+              className="text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-grab active:cursor-grabbing"
             >
               <GripVertical className="w-3.5 h-3.5" />
             </button>
           )}
           <span
-            className="w-2.5 h-2.5 rounded-full shrink-0"
+            className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
             style={{ backgroundColor: column.color }}
           />
           {editingName ? (
@@ -183,14 +196,14 @@ function KanbanColumn({
                   setEditingName(false);
                 }
               }}
-              className="glass-input h-7 px-2 rounded-lg text-xs font-semibold w-full"
+              className="liquid-input h-7 px-2 rounded-lg text-xs font-semibold w-full"
             />
           ) : (
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+            <h3 className="text-[13.5px] font-semibold text-slate-900 dark:text-white truncate">
               {column.name}
             </h3>
           )}
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-900/8 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+          <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full liquid-recessed text-slate-600 dark:text-slate-300">
             {tasks.length}
           </span>
         </div>
@@ -201,7 +214,7 @@ function KanbanColumn({
               type="button"
               onClick={() => setEditingName(true)}
               aria-label={`Rename ${column.name}`}
-              className="p-1 rounded-lg text-slate-400 hover:text-indigo-500 cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-violet-400 hover:bg-white/10 cursor-pointer transition-colors"
             >
               <Edit2 className="w-3 h-3" />
             </button>
@@ -209,7 +222,7 @@ function KanbanColumn({
               type="button"
               onClick={() => onDeleteColumn(column.id)}
               aria-label={`Delete ${column.name}`}
-              className="p-1 rounded-lg text-slate-400 hover:text-red-500 cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer transition-colors"
             >
               <Trash2 className="w-3 h-3" />
             </button>
@@ -220,7 +233,10 @@ function KanbanColumn({
       {/* Cards Container */}
       <div
         ref={setDropRef}
-        className="flex-1 overflow-y-auto space-y-2.5 pr-0.5 min-h-[60px]"
+        className={cn(
+          "flex-1 overflow-y-auto space-y-2.5 pr-0.5 min-h-[72px] rounded-xl transition-colors",
+          isOver && "bg-violet-500/[0.05]"
+        )}
       >
         <SortableContext
           items={tasks.map((t) => `task:${t.id}`)}
@@ -239,20 +255,20 @@ function KanbanColumn({
 
       {/* Quick Add */}
       {canEdit && (
-        <div className="pt-2.5 mt-2 border-t border-slate-900/6 dark:border-white/8">
+        <div className="pt-2.5 mt-2 border-t border-slate-900/6 dark:border-white/[0.07]">
           {adding ? (
             <form onSubmit={submitNewTask} className="space-y-2">
-              <GlassInput
+              <LiquidGlassInput
                 autoFocus
                 placeholder="Enter task title..."
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
               />
               <div className="flex gap-2">
-                <GlassButton type="submit" size="xs" className="flex-1">
+                <LiquidGlassButton type="submit" size="xs" className="flex-1">
                   Add Card
-                </GlassButton>
-                <GlassButton
+                </LiquidGlassButton>
+                <LiquidGlassButton
                   size="xs"
                   variant="ghost"
                   onClick={() => {
@@ -261,14 +277,14 @@ function KanbanColumn({
                   }}
                 >
                   Cancel
-                </GlassButton>
+                </LiquidGlassButton>
               </div>
             </form>
           ) : (
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-900/5 dark:hover:bg-white/8 hover:text-indigo-500 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-300 hover:bg-white/[0.07] hover:text-violet-400 transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Add task
@@ -302,9 +318,10 @@ export function KanbanBoard({
   const [addingCol, setAddingCol] = useState(false);
   const [newColName, setNewColName] = useState("");
 
-  // Sync external updates when not actively dragging
   React.useEffect(() => {
     if (!activeTask) {
+      // Reconcile the optimistic board state with the latest server query after mutations.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setColumns(initialColumns);
       setTasks(initialTasks);
     }
@@ -385,7 +402,6 @@ export function KanbanBoard({
     const activeId = String(active.id);
     const overId = String(over.id);
 
-    // Column reordering
     if (activeId.startsWith("col:") && overId.startsWith("col:")) {
       const fromColId = activeId.replace("col:", "");
       const toColId = overId.replace("col:", "");
@@ -443,7 +459,6 @@ export function KanbanBoard({
       reorderedCol.findIndex((t) => t.id === taskId)
     );
 
-    // Optimistically apply position
     setTasks((prev) =>
       prev.map((t) => {
         const idx = reorderedCol.findIndex((x) => x.id === t.id);
@@ -460,9 +475,7 @@ export function KanbanBoard({
           position: finalPosition,
         }),
       });
-      if (!res.ok) {
-        throw new Error("Move failed");
-      }
+      if (!res.ok) throw new Error("Move failed");
       onMutated();
     } catch {
       setTasks(prevTasksSnapshot);
@@ -561,32 +574,32 @@ export function KanbanBoard({
             {addingCol ? (
               <form
                 onSubmit={handleCreateColumn}
-                className="glass-panel rounded-3xl p-4 space-y-3"
+                className="liquid-chrome liquid-rim rounded-[26px] p-4 space-y-3"
               >
-                <GlassInput
+                <LiquidGlassInput
                   autoFocus
                   placeholder="Column name..."
                   value={newColName}
                   onChange={(e) => setNewColName(e.target.value)}
                 />
                 <div className="flex gap-2">
-                  <GlassButton type="submit" size="xs" className="flex-1">
+                  <LiquidGlassButton type="submit" size="xs" className="flex-1">
                     Add Column
-                  </GlassButton>
-                  <GlassButton
+                  </LiquidGlassButton>
+                  <LiquidGlassButton
                     size="xs"
                     variant="ghost"
                     onClick={() => setAddingCol(false)}
                   >
                     Cancel
-                  </GlassButton>
+                  </LiquidGlassButton>
                 </div>
               </form>
             ) : (
               <button
                 type="button"
                 onClick={() => setAddingCol(true)}
-                className="w-full h-14 rounded-3xl glass-surface border-dashed flex items-center justify-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-500 transition-colors cursor-pointer"
+                className="w-full h-14 rounded-[26px] liquid-recessed border-dashed flex items-center justify-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-300 hover:text-violet-400 hover:border-violet-400/40 transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add Column
@@ -597,7 +610,7 @@ export function KanbanBoard({
       </div>
 
       <DragOverlay>
-        {activeTask ? <GlassTaskCard task={activeTask} isDragging /> : null}
+        {activeTask ? <LiquidGlassTaskCard task={activeTask} isDragging /> : null}
       </DragOverlay>
     </DndContext>
   );

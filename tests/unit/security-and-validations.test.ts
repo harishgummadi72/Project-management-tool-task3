@@ -9,7 +9,7 @@ import {
   sanitizeUserContent,
   verifyPassword,
 } from "@/lib/security";
-import { hasRequiredRole } from "@/lib/permissions";
+import { canEditTask, hasRequiredRole } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   commentSchema,
@@ -76,6 +76,15 @@ describe("RBAC permissions & rate limiting", () => {
     expect(checkRateLimit(key, 2, 10_000).allowed).toBe(true);
     expect(checkRateLimit(key, 2, 10_000).allowed).toBe(true);
     expect(checkRateLimit(key, 2, 10_000).allowed).toBe(false);
+  });
+
+  it("limits employee task updates to their own workflow fields", () => {
+    expect(canEditTask(Role.MEMBER, true, ["status"])).toBe(true);
+    expect(canEditTask(Role.MEMBER, true, ["columnId"])).toBe(true);
+    expect(canEditTask(Role.MEMBER, true, ["title"])).toBe(false);
+    expect(canEditTask(Role.MEMBER, false, ["status"])).toBe(false);
+    expect(canEditTask(Role.ADMIN, false, ["assigneeIds", "priority"])).toBe(true);
+    expect(canEditTask(Role.VIEWER, true, ["status"])).toBe(false);
   });
 });
 

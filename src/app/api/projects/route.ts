@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ProjectStatus, Role } from "@prisma/client";
 import { recordActivity } from "@/lib/activity";
 import {
+  ApiError,
   handleApiError,
   requireAuth,
   requireWorkspaceAccess,
@@ -98,7 +99,9 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsed = createProjectSchema.parse(body);
 
-    await requireWorkspaceAccess(parsed.workspaceId, user.id, Role.MEMBER);
+    // Project creation is an organization management action. Workspace members
+    // may participate in projects, but only admins can create them.
+    await requireWorkspaceAccess(parsed.workspaceId, user.id, Role.ADMIN);
 
     const cleanName = sanitizePlainText(parsed.name);
     let key = parsed.key || generateProjectKey(cleanName);
@@ -113,6 +116,15 @@ export async function POST(request: Request) {
     const extraMemberIds = Array.from(
       new Set((parsed.memberIds ?? []).filter((id) => id !== user.id))
     );
+
+    if (extraMemberIds.length > 0) {
+      const workspaceMembers = await prisma.workspaceMember.count({
+        where: { workspaceId: parsed.workspaceId, userId: { in: extraMemberIds } },
+      });
+      if (workspaceMembers !== extraMemberIds.length) {
+        throw new ApiError(400, "All project members must belong to this workspace");
+      }
+    }
 
     const project = await prisma.$transaction(async (tx) => {
       const created = await tx.project.create({

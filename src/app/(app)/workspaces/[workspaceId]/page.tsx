@@ -59,13 +59,17 @@ export default function WorkspaceDetailPage() {
 
   const ws = data?.workspace;
   const canManage = ws?.role === "OWNER" || ws?.role === "ADMIN";
+  const workspaceName = ws?.name;
+  const workspaceDescription = ws?.description;
 
   useEffect(() => {
-    if (ws) {
-      setName(ws.name);
-      setDescription(ws.description ?? "");
+    if (workspaceName !== undefined) {
+      // Workspace settings are local drafts refreshed when the server record changes.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setName(workspaceName);
+      setDescription(workspaceDescription ?? "");
     }
-  }, [ws?.id, ws?.name, ws?.description]);
+  }, [ws?.id, workspaceName, workspaceDescription]);
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();

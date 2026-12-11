@@ -3,6 +3,8 @@ import { Role } from "@prisma/client";
 import { createNotificationAndEmit, recordActivity } from "@/lib/activity";
 import {
   ApiError,
+  canEditTask,
+  hasRequiredRole,
   handleApiError,
   requireAuth,
   requireProjectAccess,
@@ -111,6 +113,19 @@ export async function PATCH(request: Request, context: Params) {
     }
 
     const access = await requireProjectAccess(existing.projectId, user.id, Role.MEMBER);
+
+    const isAssignee = existing.assignees.some((assignee) => assignee.userId === user.id);
+    if (!canEditTask(access.role, isAssignee, Object.keys(body))) {
+      if (!isAssignee) {
+        throw new ApiError(403, "Only assigned employees can update this task");
+      }
+      throw new ApiError(403, "Employees can only update their task status");
+    }
+    if (!hasRequiredRole(access.role, Role.ADMIN)) {
+      if (parsed.status && !["To Do", "In Progress", "Under Review", "Changes Requested", "Done", "Completed"].includes(parsed.status)) {
+        throw new ApiError(400, "This task status is not available to employees");
+      }
+    }
 
     let nextStatus = parsed.status;
     let nextCompletedAt =
@@ -257,7 +272,7 @@ export async function DELETE(_request: Request, context: Params) {
       throw new ApiError(404, "Task not found");
     }
 
-    const access = await requireProjectAccess(existing.projectId, user.id, Role.MEMBER);
+    const access = await requireProjectAccess(existing.projectId, user.id, Role.ADMIN);
 
     await prisma.$transaction(async (tx) => {
       await recordActivity(

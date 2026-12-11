@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import {
   Area,
   AreaChart,
@@ -16,9 +17,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { CheckCircle2, Clock, FolderKanban, AlertTriangle } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
-import { GlassCard } from "@/components/glass/GlassCard";
+import { glassReveal, maskHeadingReveal, slideUp, staggerContainer } from "@/lib/motion";
+import { LiquidGlassCard, LiquidGlassSurface } from "@/components/liquid";
 
 interface AnalyticsResponse {
   summary: {
@@ -50,7 +51,7 @@ interface AnalyticsResponse {
   completionTrends: { date: string; completed: number; created: number }[];
 }
 
-const COLORS = ["#6366f1", "#8b5cf6", "#3b82f6", "#f59e0b", "#10b981"];
+const COLORS = ["#06b6d4", "#3b82f6", "#10b981", "#f59e0b", "#f43f5e", "#a855f7"];
 
 export default function AnalyticsPage() {
   const { activeWorkspaceId } = useAppStore();
@@ -68,94 +69,111 @@ export default function AnalyticsPage() {
   const s = data?.summary;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-          Workspace Analytics
-        </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Real-time task throughput, workload distribution, and project health computed from PostgreSQL.
+    <motion.div
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+      className="mx-auto max-w-7xl space-y-6"
+    >
+      <motion.div variants={slideUp} className="space-y-1 pt-1">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-violet-500 dark:text-violet-300">
+          Workspace Telemetry
         </p>
-      </div>
+        <motion.h1
+          variants={maskHeadingReveal}
+          className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white"
+        >
+          Workspace Analytics
+        </motion.h1>
+        <p className="text-sm text-slate-500 dark:text-slate-300">
+          Real-time task throughput, member workload, and delivery health computed from PostgreSQL.
+        </p>
+      </motion.div>
 
-      {/* Top KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        {[
-          { label: "Total Tasks", val: s?.totalTasks ?? 0, icon: FolderKanban, color: "text-indigo-500" },
-          { label: "Completed", val: s?.completedTasks ?? 0, icon: CheckCircle2, color: "text-emerald-500" },
-          { label: "Pending", val: s?.pendingTasks ?? 0, icon: Clock, color: "text-amber-500" },
-          { label: "In Progress", val: s?.inProgressTasks ?? 0, icon: Clock, color: "text-violet-500" },
-          { label: "Overdue", val: s?.overdueTasks ?? 0, icon: AlertTriangle, color: "text-red-500" },
-          { label: "Completion %", val: `${s?.completionRate ?? 0}%`, icon: CheckCircle2, color: "text-blue-500" },
-        ].map((kpi) => {
-          const Icon = kpi.icon;
-          return (
-            <GlassCard key={kpi.label} padding="sm">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-medium text-slate-500">
-                  {kpi.label}
-                </span>
-                <Icon className={`w-4 h-4 ${kpi.color}`} />
+      {/* Large Editorial Telemetry Strip */}
+      <motion.div variants={glassReveal}>
+        <LiquidGlassSurface elevation="surface" className="overflow-hidden">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-900/8 dark:divide-white/[0.08]">
+            {[
+              { label: "Total Tasks", val: s?.totalTasks ?? 0, dot: "bg-indigo-400" },
+              { label: "Completed", val: s?.completedTasks ?? 0, dot: "bg-emerald-400" },
+              { label: "Pending", val: s?.pendingTasks ?? 0, dot: "bg-amber-400" },
+              { label: "In Progress", val: s?.inProgressTasks ?? 0, dot: "bg-violet-400" },
+              { label: "Overdue", val: s?.overdueTasks ?? 0, dot: "bg-rose-500" },
+              { label: "Completion", val: `${s?.completionRate ?? 0}%`, dot: "bg-sky-400" },
+            ].map((kpi) => (
+              <div key={kpi.label} className="p-5 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    {kpi.label}
+                  </span>
+                  <span className={`w-2 h-2 rounded-full ${kpi.dot}`} />
+                </div>
+                <p className="text-3xl sm:text-4xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white">
+                  {isLoading ? "—" : kpi.val}
+                </p>
               </div>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2">
-                {isLoading ? "—" : kpi.val}
-              </p>
-            </GlassCard>
-          );
-        })}
-      </div>
+            ))}
+          </div>
+        </LiquidGlassSurface>
+      </motion.div>
 
       {/* Charts Row 1 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <GlassCard className="space-y-4">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-            14-Day Task Activity & Completion Trend
-          </h2>
+      <motion.div variants={slideUp} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <LiquidGlassCard className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              14-Day Task Activity & Completion Trend
+            </h2>
+          </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data?.completionTrends ?? []}>
                 <defs>
                   <linearGradient id="gradCompleted" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="gradCreated" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.35} />
+                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.5} />
                     <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
                   </linearGradient>
+                  <linearGradient id="gradCreated" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#60a5fa" stopOpacity={0} />
+                  </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
                 <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#94a3b8" }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#94a3b8" }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "rgba(15, 23, 42, 0.9)",
-                    borderColor: "rgba(255,255,255,0.15)",
-                    borderRadius: "12px",
+                    backgroundColor: "rgba(12, 16, 33, 0.92)",
+                    borderColor: "rgba(255,255,255,0.16)",
+                    borderRadius: "14px",
                     color: "#fff",
+                    backdropFilter: "blur(20px)",
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="created"
                   name="Created"
-                  stroke="#8b5cf6"
+                  stroke="#60a5fa"
+                  strokeWidth={2}
                   fill="url(#gradCreated)"
                 />
                 <Area
                   type="monotone"
                   dataKey="completed"
                   name="Completed"
-                  stroke="#6366f1"
+                  stroke="#8b5cf6"
+                  strokeWidth={2}
                   fill="url(#gradCompleted)"
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </GlassCard>
+        </LiquidGlassCard>
 
-        <GlassCard className="space-y-4">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+        <LiquidGlassCard className="space-y-4">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
             Task Distribution by Status
           </h2>
           <div className="h-64 w-full">
@@ -167,8 +185,8 @@ export default function AnalyticsPage() {
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  innerRadius={55}
-                  outerRadius={90}
+                  innerRadius={58}
+                  outerRadius={92}
                   paddingAngle={4}
                 >
                   {(data?.statusDistribution ?? []).map((_, index) => (
@@ -177,9 +195,9 @@ export default function AnalyticsPage() {
                 </Pie>
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "rgba(15, 23, 42, 0.9)",
-                    borderColor: "rgba(255,255,255,0.15)",
-                    borderRadius: "12px",
+                    backgroundColor: "rgba(12, 16, 33, 0.92)",
+                    borderColor: "rgba(255,255,255,0.16)",
+                    borderRadius: "14px",
                     color: "#fff",
                   }}
                 />
@@ -197,39 +215,39 @@ export default function AnalyticsPage() {
               </span>
             ))}
           </div>
-        </GlassCard>
-      </div>
+        </LiquidGlassCard>
+      </motion.div>
 
       {/* Charts Row 2 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <GlassCard className="space-y-4">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+      <motion.div variants={slideUp} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <LiquidGlassCard className="space-y-4">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
             Member Workload
           </h2>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data?.memberWorkload ?? []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94a3b8" }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#94a3b8" }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "rgba(15, 23, 42, 0.9)",
-                    borderColor: "rgba(255,255,255,0.15)",
-                    borderRadius: "12px",
+                    backgroundColor: "rgba(12, 16, 33, 0.92)",
+                    borderColor: "rgba(255,255,255,0.16)",
+                    borderRadius: "14px",
                     color: "#fff",
                   }}
                 />
                 <Bar dataKey="completed" name="Completed" stackId="a" fill="#10b981" radius={[0, 0, 4, 4]} />
-                <Bar dataKey="open" name="Open" stackId="a" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="open" name="Open" stackId="a" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </GlassCard>
+        </LiquidGlassCard>
 
-        <GlassCard className="space-y-4">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-            Project Progress
+        <LiquidGlassCard className="space-y-4">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            Project Performance
           </h2>
           <div className="space-y-4">
             {(data?.projectProgress ?? []).length === 0 ? (
@@ -240,16 +258,17 @@ export default function AnalyticsPage() {
               data?.projectProgress.map((p) => (
                 <div key={p.id} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-900 dark:text-white">
-                      {p.key} · {p.name}
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      <span className="font-mono text-violet-400 mr-1.5">{p.key}</span>
+                      {p.name}
                     </span>
-                    <span className="text-slate-500">
+                    <span className="font-mono text-slate-400">
                       {p.completed}/{p.total} ({p.progress}%)
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                  <div className="h-2 rounded-full bg-white/10 overflow-hidden">
                     <div
-                      className="h-full rounded-full"
+                      className="h-full rounded-full transition-all duration-500"
                       style={{ width: `${p.progress}%`, backgroundColor: p.color }}
                     />
                   </div>
@@ -257,8 +276,8 @@ export default function AnalyticsPage() {
               ))
             )}
           </div>
-        </GlassCard>
-      </div>
-    </div>
+        </LiquidGlassCard>
+      </motion.div>
+    </motion.div>
   );
 }

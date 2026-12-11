@@ -2,12 +2,16 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Lock, Mail, User } from "lucide-react";
+import { ArrowRight, CheckCircle2, Lock, Mail, Sparkles, User } from "lucide-react";
 import { toast } from "sonner";
-import { GlassButton } from "@/components/glass/GlassButton";
-import { GlassCard } from "@/components/glass/GlassCard";
-import { GlassInput } from "@/components/glass/GlassInput";
+import { glassReveal } from "@/lib/motion";
+import {
+  LiquidGlassButton,
+  LiquidGlassCard,
+  LiquidGlassInput,
+} from "@/components/liquid";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -54,7 +58,7 @@ export default function SignUpPage() {
       if (data.verificationPreviewUrl) {
         console.info("Verification URL:", data.verificationPreviewUrl);
       }
-      window.location.assign("/dashboard");
+      router.replace("/dashboard");
     } catch {
       setErrorMsg("Network error during registration");
     } finally {
@@ -63,25 +67,34 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12 sm:py-14">
-      <GlassCard padding="lg" className="space-y-6">
+    <motion.div
+      variants={glassReveal}
+      initial="hidden"
+      animate="visible"
+      className="mx-auto max-w-md px-4 py-12 sm:py-16"
+    >
+      <LiquidGlassCard padding="lg" className="space-y-6">
         <div className="text-center space-y-1.5">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-violet-400">
+            <Sparkles className="w-3 h-3" />
+            Get Started
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
             Create your account
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-slate-500 dark:text-slate-300">
             Start planning and collaborating in under a minute
           </p>
         </div>
 
         {errorMsg && (
-          <div className="rounded-xl bg-red-500/12 border border-red-500/30 px-3.5 py-2.5 text-xs text-red-600 dark:text-red-300">
+          <div className="rounded-xl bg-rose-500/12 border border-rose-500/30 px-3.5 py-2.5 text-xs text-rose-500 dark:text-rose-200">
             {errorMsg}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <GlassInput
+          <LiquidGlassInput
             label="Full Name"
             placeholder="Alex Rivera"
             leftIcon={<User className="w-4 h-4" />}
@@ -90,7 +103,7 @@ export default function SignUpPage() {
             required
           />
 
-          <GlassInput
+          <LiquidGlassInput
             label="Email"
             type="email"
             placeholder="alex@company.com"
@@ -100,7 +113,7 @@ export default function SignUpPage() {
             required
           />
 
-          <GlassInput
+          <LiquidGlassInput
             label="Password"
             type="password"
             placeholder="Min 8 chars, upper, lower & number"
@@ -110,7 +123,7 @@ export default function SignUpPage() {
             required
           />
 
-          <GlassInput
+          <LiquidGlassInput
             label="Confirm Password"
             type="password"
             placeholder="Repeat your password"
@@ -120,30 +133,30 @@ export default function SignUpPage() {
             required
           />
 
-          <GlassButton type="submit" loading={loading} className="w-full">
+          <LiquidGlassButton type="submit" loading={loading} className="w-full">
             Create Account
             <ArrowRight className="w-4 h-4 ml-1" />
-          </GlassButton>
+          </LiquidGlassButton>
         </form>
 
         {googleEnabled && (
           <a href="/api/auth/google" className="block">
-            <GlassButton variant="secondary" className="w-full">
+            <LiquidGlassButton variant="secondary" className="w-full">
               Sign up with Google
-            </GlassButton>
+            </LiquidGlassButton>
           </a>
         )}
 
-        <p className="text-center text-xs text-slate-600 dark:text-slate-400">
+        <p className="text-center text-xs text-slate-500 dark:text-slate-300">
           Already have an account?{" "}
           <Link
             href="/signin"
-            className="font-semibold text-indigo-600 dark:text-indigo-300 hover:underline"
+            className="font-semibold text-violet-500 dark:text-violet-300 hover:underline"
           >
             Sign in
           </Link>
         </p>
-      </GlassCard>
-    </div>
+      </LiquidGlassCard>
+    </motion.div>
   );
 }

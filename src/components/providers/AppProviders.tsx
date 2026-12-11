@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
 import { io, type Socket } from "socket.io-client";
@@ -15,8 +15,8 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "dark",
-  resolvedTheme: "dark",
+  theme: "light",
+  resolvedTheme: "light",
   setTheme: () => {},
 });
 
@@ -33,6 +33,27 @@ const SocketContext = createContext<SocketContextValue>({
   socket: null,
   connected: false,
 });
+
+let activeSocket: Socket | null = null;
+const socketSubscribers = new Set<() => void>();
+
+function subscribeToSocket(listener: () => void) {
+  socketSubscribers.add(listener);
+  return () => socketSubscribers.delete(listener);
+}
+
+function getSocketSnapshot() {
+  return activeSocket;
+}
+
+function getServerSocketSnapshot() {
+  return null;
+}
+
+function publishSocket(socket: Socket | null) {
+  activeSocket = socket;
+  socketSubscribers.forEach((listener) => listener());
+}
 
 export function useSocket() {
   return useContext(SocketContext);
@@ -52,15 +73,23 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       })
   );
 
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
-    if (typeof window === "undefined") return "dark";
-    const saved = window.localStorage.getItem("pf-theme") as ThemeMode | null;
-    return saved ?? "dark";
-  });
+  const [theme, setThemeState] = useState<ThemeMode>("light");
 
-  const [resolvedTheme, setResolvedTheme] = useState<"dark" | "light">("dark");
-  const [socket, setSocket] = useState<Socket | null>(null);
+  const [resolvedTheme, setResolvedTheme] = useState<"dark" | "light">("light");
+  const socket = useSyncExternalStore(
+    subscribeToSocket,
+    getSocketSnapshot,
+    getServerSocketSnapshot
+  );
   const [connected, setConnected] = useState(false);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("pf-theme");
+    if (saved === "dark" || saved === "light" || saved === "system") {
+      // Read browser-only preference after hydration to keep server and first client render identical.
+      window.setTimeout(() => setThemeState(saved), 0);
+    }
+  }, []);
 
   useEffect(() => {
     const applyTheme = (mode: ThemeMode) => {
@@ -102,6 +131,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       reconnectionDelay: 1500,
     });
 
+    publishSocket(s);
+
     s.on("connect", () => {
       if (active) setConnected(true);
     });
@@ -113,10 +144,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       if (active) setConnected(false);
     });
 
-    setSocket(s);
-
     return () => {
       active = false;
+      if (activeSocket === s) publishSocket(null);
       s.disconnect();
     };
   }, []);

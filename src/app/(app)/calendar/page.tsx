@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import {
   addDays,
   addMonths,
@@ -23,8 +24,8 @@ import {
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { useAppStore } from "@/stores/app-store";
-import { GlassButton } from "@/components/glass/GlassButton";
-import { GlassCard } from "@/components/glass/GlassCard";
+import { glassReveal, maskHeadingReveal, slideUp, staggerContainer } from "@/lib/motion";
+import { LiquidGlassButton, LiquidGlassCard } from "@/components/liquid";
 
 interface CalendarResponse {
   projects: {
@@ -111,28 +112,42 @@ export default function CalendarPage() {
       : [cursorDate];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+    <motion.div
+      variants={staggerContainer}
+      initial="hidden"
+      animate="visible"
+      className="mx-auto max-w-7xl space-y-6"
+    >
+      <motion.div
+        variants={slideUp}
+        className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1"
+      >
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-violet-500 dark:text-violet-300">
+            Schedule & Deadlines
+          </p>
+          <motion.h1
+            variants={maskHeadingReveal}
+            className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white"
+          >
             Calendar
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Track project milestones, upcoming tasks, and overdue deadlines.
+          </motion.h1>
+          <p className="text-sm text-slate-500 dark:text-slate-300">
+            Drag tasks onto any date to reschedule or click an event to open details.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl glass-surface">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl liquid-recessed">
             {(["month", "week", "day"] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
                 onClick={() => setView(mode)}
-                className={`px-3 py-1 rounded-lg text-xs font-medium capitalize cursor-pointer ${
+                className={`px-3 py-1 rounded-lg text-xs font-medium capitalize cursor-pointer transition-all ${
                   view === mode
-                    ? "bg-indigo-500 text-white"
-                    : "text-slate-600 dark:text-slate-300"
+                    ? "bg-violet-500 text-white shadow-sm"
+                    : "text-slate-500 dark:text-slate-300 hover:text-white"
                 }`}
               >
                 {mode}
@@ -141,20 +156,20 @@ export default function CalendarPage() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <GlassButton
+            <LiquidGlassButton
               size="xs"
               variant="secondary"
               onClick={() => stepDate(-1)}
               icon={<ChevronLeft className="w-3.5 h-3.5" />}
             />
-            <GlassButton
+            <LiquidGlassButton
               size="xs"
               variant="secondary"
               onClick={() => setCursorDate(new Date())}
             >
               Today
-            </GlassButton>
-            <GlassButton
+            </LiquidGlassButton>
+            <LiquidGlassButton
               size="xs"
               variant="secondary"
               onClick={() => stepDate(1)}
@@ -162,128 +177,130 @@ export default function CalendarPage() {
             />
           </div>
         </div>
-      </div>
+      </motion.div>
 
-      <GlassCard className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <CalendarIcon className="w-4 h-4 text-indigo-500" />
-            {view === "day"
-              ? format(cursorDate, "EEEE, MMMM d, yyyy")
-              : format(cursorDate, "MMMM yyyy")}
-          </h2>
-          <span className="text-xs text-slate-500">
-            {tasks.length} scheduled tasks · {projects.length} project deadlines
-          </span>
-        </div>
+      <motion.div variants={glassReveal}>
+        <LiquidGlassCard className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <CalendarIcon className="w-4 h-4 text-violet-400" />
+              {view === "day"
+                ? format(cursorDate, "EEEE, MMMM d, yyyy")
+                : format(cursorDate, "MMMM yyyy")}
+            </h2>
+            <span className="text-xs font-mono text-slate-400">
+              {tasks.length} tasks · {projects.length} milestones
+            </span>
+          </div>
 
-        {isLoading ? (
-          <p className="text-center text-sm text-slate-500 py-10">
-            Loading calendar...
-          </p>
-        ) : (
-          <>
-            {view !== "day" && (
-              <div className="grid grid-cols-7 gap-2 text-center text-[11px] font-semibold text-slate-500">
-                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-                  <div key={d}>{d}</div>
-                ))}
-              </div>
-            )}
+          {isLoading ? (
+            <p className="text-center text-sm text-slate-500 py-10">
+              Loading calendar...
+            </p>
+          ) : (
+            <>
+              {view !== "day" && (
+                <div className="hidden sm:grid grid-cols-7 gap-2 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+                    <div key={d}>{d}</div>
+                  ))}
+                </div>
+              )}
 
-            <div
-              className={`grid gap-2 ${
-                view === "day" ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-7"
-              }`}
-            >
-              {days.map((day) => {
-                const dayTasks = tasks.filter(
-                  (t) => t.dueDate && isSameDay(new Date(t.dueDate), day)
-                );
-                const dayProjects = projects.filter(
-                  (p) => p.dueDate && isSameDay(new Date(p.dueDate), day)
-                );
-                const outsideMonth =
-                  view === "month" && !isSameMonth(day, cursorDate);
+              <div
+                className={`grid gap-2 ${
+                  view === "day" ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-7"
+                }`}
+              >
+                {days.map((day) => {
+                  const dayTasks = tasks.filter(
+                    (t) => t.dueDate && isSameDay(new Date(t.dueDate), day)
+                  );
+                  const dayProjects = projects.filter(
+                    (p) => p.dueDate && isSameDay(new Date(p.dueDate), day)
+                  );
+                  const outsideMonth =
+                    view === "month" && !isSameMonth(day, cursorDate);
 
-                return (
-                  <div
-                    key={day.toISOString()}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      const taskId = e.dataTransfer.getData("text/taskId");
-                      if (taskId) rescheduleTask(taskId, day);
-                    }}
-                    className={`rounded-2xl p-2.5 border transition-colors ${
-                      view === "day" ? "min-h-[260px]" : "min-h-[104px]"
-                    } ${
-                      isToday(day)
-                        ? "glass-surface ring-2 ring-indigo-500/45"
-                        : outsideMonth
-                        ? "opacity-45 border-transparent bg-slate-900/[0.02] dark:bg-white/[0.02]"
-                        : "glass-surface"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        {format(day, view === "day" ? "MMMM d" : "d")}
-                      </span>
-                      {isToday(day) && (
-                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-indigo-500 text-white">
-                          Today
+                  return (
+                    <div
+                      key={day.toISOString()}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        const taskId = e.dataTransfer.getData("text/taskId");
+                        if (taskId) rescheduleTask(taskId, day);
+                      }}
+                      className={`rounded-2xl p-2.5 border transition-colors ${
+                        view === "day" ? "min-h-[260px]" : "min-h-[108px]"
+                      } ${
+                        isToday(day)
+                          ? "liquid-surface ring-2 ring-violet-400/60"
+                          : outsideMonth
+                          ? "opacity-40 border-transparent liquid-recessed"
+                          : "liquid-recessed hover:border-white/20"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs font-mono font-semibold text-slate-700 dark:text-slate-200">
+                          {format(day, view === "day" ? "MMMM d" : "d")}
                         </span>
-                      )}
-                    </div>
+                        {isToday(day) && (
+                          <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-full bg-violet-500 text-white">
+                            Today
+                          </span>
+                        )}
+                      </div>
 
-                    <div className="space-y-1">
-                      {dayProjects.map((p) => (
-                        <div
-                          key={p.id}
-                          className="px-2 py-1 rounded-lg text-[10px] font-semibold text-white truncate"
-                          style={{ backgroundColor: p.color }}
-                        >
-                          Project Due: {p.name}
-                        </div>
-                      ))}
-
-                      {dayTasks.map((t) => {
-                        const done =
-                          Boolean(t.completedAt) ||
-                          t.status.toLowerCase() === "done";
-                        const overdue =
-                          !done &&
-                          t.dueDate &&
-                          isPast(new Date(t.dueDate)) &&
-                          !isToday(new Date(t.dueDate));
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            draggable
-                            onDragStart={(e) =>
-                              e.dataTransfer.setData("text/taskId", t.id)
-                            }
-                            onClick={() => setActiveTaskId(t.id)}
-                            className={`w-full text-left px-2 py-1 rounded-lg text-[11px] font-medium truncate cursor-pointer transition-colors ${
-                              overdue
-                                ? "bg-red-500/18 text-red-600 dark:text-red-300 border border-red-500/30"
-                                : done
-                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                : "bg-indigo-500/15 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/25"
-                            }`}
+                      <div className="space-y-1">
+                        {dayProjects.map((p) => (
+                          <div
+                            key={p.id}
+                            className="px-2 py-1 rounded-lg text-[10px] font-semibold text-white truncate shadow-sm"
+                            style={{ backgroundColor: p.color }}
                           >
-                            {t.project.key}: {t.title}
-                          </button>
-                        );
-                      })}
+                            Due: {p.name}
+                          </div>
+                        ))}
+
+                        {dayTasks.map((t) => {
+                          const done =
+                            Boolean(t.completedAt) ||
+                            t.status.toLowerCase() === "done";
+                          const overdue =
+                            !done &&
+                            t.dueDate &&
+                            isPast(new Date(t.dueDate)) &&
+                            !isToday(new Date(t.dueDate));
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              draggable
+                              onDragStart={(e) =>
+                                e.dataTransfer.setData("text/taskId", t.id)
+                              }
+                              onClick={() => setActiveTaskId(t.id)}
+                              className={`w-full text-left px-2 py-1 rounded-lg text-[11px] font-medium truncate cursor-pointer transition-colors ${
+                                overdue
+                                  ? "bg-rose-500/20 text-rose-500 dark:text-rose-200 border border-rose-400/30"
+                                  : done
+                                  ? "bg-emerald-500/18 text-emerald-600 dark:text-emerald-200"
+                                  : "bg-violet-500/18 text-violet-700 dark:text-violet-100 hover:bg-violet-500/30"
+                              }`}
+                            >
+                              {t.project.key}: {t.title}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </GlassCard>
-    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </LiquidGlassCard>
+      </motion.div>
+    </motion.div>
   );
 }

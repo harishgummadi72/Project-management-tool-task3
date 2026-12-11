@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
@@ -13,6 +13,7 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -20,11 +21,13 @@ import { toast } from "sonner";
 import type { SessionUser } from "@/lib/auth";
 import { useAppStore } from "@/stores/app-store";
 import { useSocket } from "@/components/providers/AppProviders";
-import { GlassAvatar } from "@/components/glass/GlassAvatar";
-import { GlassButton } from "@/components/glass/GlassButton";
-import { GlassDropdown } from "@/components/glass/GlassDropdown";
-import { GlassNotification, type NotificationItemData } from "@/components/glass/GlassNotification";
-import { GlassSidebar } from "@/components/glass/GlassSidebar";
+import {
+  LiquidGlassAvatar,
+  LiquidGlassDropdown,
+  LiquidGlassNotification,
+  LiquidGlassSidebar,
+  type NotificationItemData,
+} from "@/components/liquid";
 import { ThemeToggle } from "@/components/glass/ThemeToggle";
 import { CommandSearchModal } from "./CommandSearchModal";
 import { TaskDetailDrawer } from "./TaskDetailDrawer";
@@ -35,6 +38,19 @@ interface WorkspaceSummary {
   role: string;
 }
 
+const EMPTY_WORKSPACES: WorkspaceSummary[] = [];
+
+const routeTitles: Record<string, string> = {
+  "/dashboard": "Overview",
+  "/projects": "Projects",
+  "/workspaces": "Workspaces",
+  "/notifications": "Inbox",
+  "/calendar": "Calendar",
+  "/analytics": "Analytics",
+  "/search": "Search",
+  "/settings": "Settings",
+};
+
 export function AppShell({
   user,
   children,
@@ -43,6 +59,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { socket, connected } = useSocket();
   const seenNotifIds = useRef<Set<string>>(new Set());
@@ -63,7 +80,7 @@ export function AppShell({
     },
   });
 
-  const workspaces = wsData?.workspaces ?? [];
+  const workspaces = wsData?.workspaces ?? EMPTY_WORKSPACES;
 
   useEffect(() => {
     if (workspaces.length > 0) {
@@ -145,125 +162,196 @@ export function AppShell({
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     queryClient.clear();
-    window.location.assign("/signin");
+    router.replace("/signin");
   }
+
+  const pageLabel =
+    Object.entries(routeTitles).find(([key]) =>
+      pathname === key || pathname.startsWith(`${key}/`)
+    )?.[1] ?? "Workspace";
+
+  const renderWorkspaceSelector = (collapsed: boolean) => (
+    <LiquidGlassDropdown
+      align="left"
+      className="w-full"
+      menuClassName="w-60"
+      trigger={
+        <div
+          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl liquid-recessed hover:border-violet-400/40 transition-colors ${
+            collapsed ? "justify-center px-1.5" : "justify-between"
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0 shadow-sm">
+              {activeWorkspace?.name?.charAt(0)?.toUpperCase() ?? "P"}
+            </span>
+            {!collapsed && (
+              <div className="min-w-0 text-left">
+                <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                  {activeWorkspace?.name || "Select Workspace"}
+                </p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  {activeWorkspace?.role ?? "Workspace"}
+                </p>
+              </div>
+            )}
+          </div>
+          {!collapsed && <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+        </div>
+      }
+    >
+      {(close) => (
+        <div className="space-y-1">
+          <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+            Switch Workspace
+          </p>
+          {workspaces.map((ws) => (
+            <button
+              key={ws.id}
+              type="button"
+              onClick={() => {
+                setActiveWorkspaceId(ws.id);
+                close();
+                queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+                queryClient.invalidateQueries({ queryKey: ["projects"] });
+                queryClient.invalidateQueries({ queryKey: ["analytics"] });
+                queryClient.invalidateQueries({ queryKey: ["calendar"] });
+              }}
+              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                ws.id === activeWorkspace?.id
+                  ? "bg-violet-500/20 text-violet-600 dark:text-violet-200"
+                  : "hover:bg-white/10 text-slate-700 dark:text-slate-200"
+              }`}
+            >
+              <span className="truncate">{ws.name}</span>
+              <span className="text-[10px] opacity-70 ml-2">{ws.role}</span>
+            </button>
+          ))}
+          {(activeWorkspace?.role === "OWNER" || activeWorkspace?.role === "ADMIN") && (
+            <div className="pt-1 mt-1 border-t border-slate-200 dark:border-white/10">
+              <Link
+                href="/workspaces"
+                onClick={close}
+                className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/10"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Manage Workspaces
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+    </LiquidGlassDropdown>
+  );
 
   return (
     <div className="min-h-screen flex w-full">
-      <GlassSidebar unreadCount={unreadCount} />
+      <LiquidGlassSidebar
+        unreadCount={unreadCount}
+        workspaceSelector={renderWorkspaceSelector}
+        workspaceRole={activeWorkspace?.role}
+      />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar */}
+        {/* Floating Glass Top Navigation */}
         <header className="sticky top-0 z-30 px-3 sm:px-6 pt-3 pb-2">
-          <div className="glass-panel rounded-2xl h-14 px-3 sm:px-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="liquid-chrome liquid-rim rounded-2xl h-14 px-3 sm:px-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
                 aria-label="Open navigation"
-                className="lg:hidden p-2 rounded-xl glass-surface text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="lg:hidden p-2 rounded-xl liquid-surface text-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 <Menu className="w-4 h-4" />
               </button>
 
-              {/* Workspace Switcher */}
-              <GlassDropdown
-                align="left"
-                trigger={
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl glass-surface text-xs sm:text-sm font-medium text-slate-900 dark:text-white max-w-[190px] sm:max-w-[240px]">
-                    <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
-                    <span className="truncate">
-                      {activeWorkspace?.name || "Select Workspace"}
-                    </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  </div>
-                }
-              >
-                {(close) => (
-                  <div className="space-y-1">
-                    <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      Workspaces
-                    </p>
-                    {workspaces.map((ws) => (
-                      <button
-                        key={ws.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveWorkspaceId(ws.id);
-                          close();
-                          queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-                          queryClient.invalidateQueries({ queryKey: ["projects"] });
-                          queryClient.invalidateQueries({ queryKey: ["analytics"] });
-                        }}
-                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                          ws.id === activeWorkspace?.id
-                            ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"
-                            : "hover:bg-slate-900/5 dark:hover:bg-white/8 text-slate-700 dark:text-slate-200"
-                        }`}
-                      >
-                        <span className="truncate">{ws.name}</span>
-                        <span className="text-[10px] text-slate-400 ml-2">
-                          {ws.role}
-                        </span>
-                      </button>
-                    ))}
-                    <div className="pt-1 mt-1 border-t border-slate-900/8 dark:border-white/10">
-                      <Link
-                        href="/workspaces"
-                        onClick={close}
-                        className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/10"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        Manage or Create Workspace
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </GlassDropdown>
+              <div className="hidden sm:flex items-center gap-2 text-xs">
+                <span className="text-slate-400 dark:text-slate-500 font-medium">
+                  {activeWorkspace?.name ?? "ProjectFlow"}
+                </span>
+                <span className="text-slate-400/50">/</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {pageLabel}
+                </span>
+              </div>
+
+              {/* Mobile quick workspace switcher */}
+              <div className="lg:hidden">{renderWorkspaceSelector(false)}</div>
             </div>
 
-            {/* Right Controls */}
+            {/* Center Global Search Pill */}
+            <button
+              type="button"
+              onClick={() => setCommandSearchOpen(true)}
+              className="hidden md:flex items-center justify-between gap-6 h-9 px-3.5 w-72 lg:w-80 rounded-full liquid-recessed text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-violet-400/40 transition-all cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Search className="w-3.5 h-3.5 text-violet-400" />
+                <span>Search tasks, projects, people...</span>
+              </span>
+              <kbd className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-mono">
+                ⌘K
+              </kbd>
+            </button>
+
+            {/* Right Telemetry & Actions */}
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setCommandSearchOpen(true)}
-                className="hidden sm:inline-flex items-center gap-2 h-9 px-3 rounded-xl glass-surface text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                aria-label="Search"
+                className="md:hidden w-9 h-9 rounded-xl liquid-surface flex items-center justify-center text-slate-600 dark:text-slate-200 cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5" />
-                <span>Search...</span>
-                <kbd className="px-1.5 py-0.5 rounded bg-slate-900/8 dark:bg-white/10 text-[10px] font-mono">
-                  ⌘K
-                </kbd>
+                <Search className="w-4 h-4" />
               </button>
 
               <span
-                title={connected ? "Real-time sync connected" : "Real-time sync reconnecting"}
-                className="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium glass-surface text-slate-600 dark:text-slate-300"
+                title={connected ? "Real-time Socket.IO active" : "Reconnecting WebSocket"}
+                className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium liquid-recessed text-slate-600 dark:text-slate-300"
               >
                 {connected ? (
-                  <Wifi className="w-3 h-3 text-emerald-500" />
+                  <>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse" />
+                    <Wifi className="w-3 h-3 text-emerald-400" />
+                    <span>Live</span>
+                  </>
                 ) : (
-                  <WifiOff className="w-3 h-3 text-amber-500" />
+                  <>
+                    <WifiOff className="w-3 h-3 text-amber-400" />
+                    <span>Syncing</span>
+                  </>
                 )}
-                <span className="hidden xl:inline">
-                  {connected ? "Live" : "Offline"}
-                </span>
               </span>
 
               <ThemeToggle compact />
 
-              {/* Notifications Dropdown */}
-              <GlassDropdown
-                menuClassName="w-80 sm:w-96 p-2"
+              {process.env.NODE_ENV === "development" && user.email.endsWith("@projectflow.dev") && (
+                <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-200">
+                  SAMPLE DATA
+                </span>
+              )}
+
+              <Link
+                href="/settings"
+                title="Settings"
+                className="hidden sm:flex w-9 h-9 rounded-xl liquid-surface items-center justify-center text-slate-600 dark:text-slate-300 hover:text-violet-400 transition-colors"
+              >
+                <Settings className="w-4 h-4" />
+              </Link>
+
+              {/* Notifications Popover */}
+              <LiquidGlassDropdown
+                menuClassName="w-80 sm:w-96 p-2.5"
                 trigger={
                   <button
                     type="button"
                     aria-label="Notifications"
-                    className="relative w-9 h-9 rounded-xl glass-surface flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-indigo-500 cursor-pointer"
+                    className="relative w-9 h-9 rounded-xl liquid-surface flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-violet-400 transition-colors cursor-pointer"
                   >
-                    <Bell className="w-4 h-4" />
+                    <Bell className="w-4 h-4 text-amber-400" />
                     {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center">
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_12px_rgba(244,63,94,0.7)]">
                         {unreadCount > 9 ? "9+" : unreadCount}
                       </span>
                     )}
@@ -271,30 +359,31 @@ export function AppShell({
                 }
               >
                 {(close) => (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between px-2 py-1">
-                      <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between px-2 pt-1">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-violet-400" />
                         Notifications
                       </span>
                       {unreadCount > 0 && (
                         <button
                           type="button"
                           onClick={markAllRead}
-                          className="inline-flex items-center gap-1 text-[11px] text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-violet-500 dark:text-violet-300 hover:underline cursor-pointer"
                         >
                           <CheckCheck className="w-3.5 h-3.5" />
                           Mark all read
                         </button>
                       )}
                     </div>
-                    <div className="max-h-80 overflow-y-auto space-y-1.5">
+                    <div className="max-h-80 overflow-y-auto space-y-1.5 pr-0.5">
                       {notifications.length === 0 ? (
-                        <p className="text-center text-xs text-slate-500 py-6">
-                          You&apos;re all caught up!
+                        <p className="text-center text-xs text-slate-500 py-8">
+                          All caught up — no unread alerts.
                         </p>
                       ) : (
                         notifications.slice(0, 8).map((n) => (
-                          <GlassNotification
+                          <LiquidGlassNotification
                             key={n.id}
                             notification={n}
                             onMarkRead={markNotificationRead}
@@ -304,9 +393,7 @@ export function AppShell({
                               if (n.link) {
                                 const url = new URL(n.link, "http://localhost");
                                 const taskParam = url.searchParams.get("task");
-                                if (taskParam) {
-                                  setActiveTaskId(taskParam);
-                                }
+                                if (taskParam) setActiveTaskId(taskParam);
                                 router.push(n.link);
                               }
                             }}
@@ -314,48 +401,53 @@ export function AppShell({
                         ))
                       )}
                     </div>
-                    <div className="pt-1 border-t border-slate-900/8 dark:border-white/10">
+                    <div className="pt-1.5 border-t border-white/10">
                       <Link
                         href="/notifications"
                         onClick={close}
-                        className="block text-center text-xs font-medium text-indigo-600 dark:text-indigo-300 py-1.5 hover:underline"
+                        className="block text-center text-xs font-medium text-violet-500 dark:text-violet-300 py-1.5 hover:underline"
                       >
-                        View all notifications
+                        Open Notification Inbox →
                       </Link>
                     </div>
                   </div>
                 )}
-              </GlassDropdown>
+              </LiquidGlassDropdown>
 
-              {/* Profile Dropdown */}
-              <GlassDropdown
+              {/* Profile Menu */}
+              <LiquidGlassDropdown
                 trigger={
-                  <div className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl glass-surface">
-                    <GlassAvatar name={user.name} image={user.image} size="sm" />
+                  <div className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full liquid-surface hover:border-violet-400/40 transition-colors">
+                    <LiquidGlassAvatar
+                      name={user.name}
+                      image={user.image}
+                      size="sm"
+                      online={connected}
+                    />
                     <span className="hidden sm:inline text-xs font-medium text-slate-900 dark:text-white max-w-[110px] truncate">
                       {user.name}
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                    <ChevronDown className="w-3 h-3 text-slate-400" />
                   </div>
                 }
               >
                 {(close) => (
                   <div className="space-y-1">
-                    <div className="px-2.5 py-2 border-b border-slate-900/8 dark:border-white/10">
+                    <div className="px-3 py-2 border-b border-white/10">
                       <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
                         {user.name}
                       </p>
-                      <p className="text-[11px] text-slate-500 truncate">
+                      <p className="text-[11px] text-slate-400 truncate">
                         {user.email}
                       </p>
                     </div>
                     <Link
                       href="/settings"
                       onClick={close}
-                      className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/8"
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-200 hover:bg-white/10"
                     >
                       <Settings className="w-3.5 h-3.5" />
-                      Settings & Profile
+                      Profile & Settings
                     </Link>
                     <button
                       type="button"
@@ -363,19 +455,19 @@ export function AppShell({
                         close();
                         handleLogout();
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-rose-500 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       Sign out
                     </button>
                   </div>
                 )}
-              </GlassDropdown>
+              </LiquidGlassDropdown>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 px-3 sm:px-6 pb-8 pt-2 min-w-0">
+        <main className="flex-1 px-3 sm:px-6 pb-10 pt-3 min-w-0">
           {children}
         </main>
       </div>

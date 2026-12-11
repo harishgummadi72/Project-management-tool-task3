@@ -120,6 +120,7 @@ export default function ProjectDetailPage() {
   const project = data?.project;
   const board = project?.boards[0];
   const columns = board?.columns ?? [];
+  const defaultTaskColumnId = columns[1]?.id ?? columns[0]?.id ?? "";
   const canEdit =
     project?.currentUserRole === "OWNER" ||
     project?.currentUserRole === "ADMIN" ||
@@ -134,20 +135,17 @@ export default function ProjectDetailPage() {
   }, [searchParams, setActiveTaskId]);
 
   useEffect(() => {
-    if (project) {
+    if (project?.id) {
+      // Reset the settings draft when the fetched project record changes.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditName(project.name);
       setEditDesc(project.description ?? "");
       setEditStatus(project.status);
       setEditDue(
         project.dueDate ? format(new Date(project.dueDate), "yyyy-MM-dd") : ""
       );
-      if (!newTaskColId && columns[1]?.id) {
-        setNewTaskColId(columns[1].id);
-      } else if (!newTaskColId && columns[0]?.id) {
-        setNewTaskColId(columns[0].id);
-      }
     }
-  }, [project?.id]);
+  }, [project?.id, project?.name, project?.description, project?.status, project?.dueDate]);
 
   // Real-time Socket.IO subscription
   useEffect(() => {
@@ -220,13 +218,14 @@ export default function ProjectDetailPage() {
 
   async function handleCreateTask(e: React.FormEvent) {
     e.preventDefault();
-    if (!newTaskTitle.trim() || !newTaskColId) return;
+    const columnId = newTaskColId || defaultTaskColumnId;
+    if (!newTaskTitle.trim() || !columnId) return;
     const res = await fetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         projectId,
-        columnId: newTaskColId,
+        columnId,
         title: newTaskTitle.trim(),
         description: newTaskDesc || null,
         priority: newTaskPriority,
@@ -672,7 +671,7 @@ export default function ProjectDetailPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <GlassSelect
               label="Column"
-              value={newTaskColId}
+              value={newTaskColId || defaultTaskColumnId}
               onChange={(e) => setNewTaskColId(e.target.value)}
             >
               {columns.map((c) => (

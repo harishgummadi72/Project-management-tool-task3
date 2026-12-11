@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsed = createTaskSchema.parse(body);
 
-    const access = await requireProjectAccess(parsed.projectId, user.id, Role.MEMBER);
+    const access = await requireProjectAccess(parsed.projectId, user.id, Role.ADMIN);
 
     const column = await prisma.column.findUnique({
       where: { id: parsed.columnId },
@@ -37,6 +37,23 @@ export async function POST(request: Request) {
 
     const uniqueAssignees = Array.from(new Set(parsed.assigneeIds ?? []));
     const uniqueLabels = Array.from(new Set(parsed.labelIds ?? []));
+
+    if (uniqueAssignees.length > 0) {
+      const projectMembers = await prisma.projectMember.count({
+        where: { projectId: parsed.projectId, userId: { in: uniqueAssignees } },
+      });
+      if (projectMembers !== uniqueAssignees.length) {
+        throw new ApiError(400, "Every assignee must belong to this project");
+      }
+    }
+    if (uniqueLabels.length > 0) {
+      const projectLabels = await prisma.label.count({
+        where: { id: { in: uniqueLabels }, workspaceId: access.project.workspaceId },
+      });
+      if (projectLabels !== uniqueLabels.length) {
+        throw new ApiError(400, "Every label must belong to this workspace");
+      }
+    }
 
     const task = await prisma.$transaction(async (tx) => {
       const created = await tx.task.create({

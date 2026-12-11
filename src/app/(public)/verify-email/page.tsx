@@ -12,13 +12,11 @@ export default function VerifyEmailPage() {
   const token = searchParams.get("token");
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [errorText, setErrorText] = useState("");
+  const displayStatus = token ? status : "error";
+  const displayErrorText = token ? errorText : "Verification token is missing.";
 
   useEffect(() => {
-    if (!token) {
-      setStatus("error");
-      setErrorText("Verification token is missing.");
-      return;
-    }
+    if (!token) return;
 
     fetch("/api/auth/verify-email", {
       method: "POST",
@@ -43,7 +41,7 @@ export default function VerifyEmailPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <GlassCard padding="lg" className="text-center space-y-4">
-        {status === "loading" && (
+        {displayStatus === "loading" && (
           <>
             <Loader2 className="w-10 h-10 text-indigo-500 animate-spin mx-auto" />
             <h1 className="text-lg font-semibold text-slate-900 dark:text-white">
@@ -51,7 +49,7 @@ export default function VerifyEmailPage() {
             </h1>
           </>
         )}
-        {status === "success" && (
+        {displayStatus === "success" && (
           <>
             <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -65,14 +63,14 @@ export default function VerifyEmailPage() {
             </Link>
           </>
         )}
-        {status === "error" && (
+        {displayStatus === "error" && (
           <>
             <XCircle className="w-12 h-12 text-red-500 mx-auto" />
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">
               Verification unsuccessful
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              {errorText}
+              {displayErrorText}
             </p>
             <Link href="/signin" className="inline-block">
               <GlassButton variant="secondary">Back to Sign in</GlassButton>

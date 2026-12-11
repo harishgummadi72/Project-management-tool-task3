@@ -26,6 +26,20 @@ export function hasRequiredRole(actual: Role, required: Role): boolean {
   return ROLE_WEIGHT[actual] >= ROLE_WEIGHT[required];
 }
 
+/** Members may only update their own task workflow fields. */
+export function canEditTask(
+  role: Role,
+  isAssignee: boolean,
+  fields: readonly string[]
+): boolean {
+  if (hasRequiredRole(role, Role.ADMIN)) return true;
+  return (
+    role === Role.MEMBER &&
+    isAssignee &&
+    fields.every((field) => field === "status" || field === "columnId")
+  );
+}
+
 export async function requireAuth(): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) {
